@@ -8,6 +8,8 @@ COPY requirements.txt .
 RUN pip install --prefix=/install -r requirements.txt
 
 FROM base AS runtime
+# Aplica as correções de segurança do Debian publicadas depois da imagem base (apontadas pelo Trivy).
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin api
 COPY --from=deps /install /usr/local
 COPY app ./app
