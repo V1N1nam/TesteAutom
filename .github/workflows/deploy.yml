@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: {ref: "${{ inputs.sha }}"}
       - uses: azure/setup-kubectl@v4
       - name: Configurar acesso ao cluster
