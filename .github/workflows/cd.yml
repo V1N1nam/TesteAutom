@@ -1,0 +1,58 @@
+# Entrega contínua para Kubernetes (cdItems do JSON do Architetto).
+# Homologação automática após CI verde em main; produção exige aprovação manual
+# (configure "Required reviewers" no environment "producao" do repositório).
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/manutencao-preventiva-api
+
+jobs:
+  publish:
+    # Defina a variável de repositório DEPLOY_ENABLED=true depois de configurar o cluster e os secrets.
+    if: github.event.workflow_run.conclusion == 'success' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ github.event.workflow_run.head_sha }}"}
+      - id: meta
+        run: echo "tag=${GITHUB_SHA_RUN::12}" >> "$GITHUB_OUTPUT"
+        env: {GITHUB_SHA_RUN: "${{ github.event.workflow_run.head_sha }}"}
+      - uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
+      - run: |
+          docker build -t "$IMAGE:${{ steps.meta.outputs.tag }}" .
+          docker push "$IMAGE:${{ steps.meta.outputs.tag }}"
+
+  deploy-homologacao:
+    needs: publish
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+    with:
+      environment: homologacao
+      namespace: manutencao-homologacao
+      overlay: k8s/overlays/homologacao
+      tag: ${{ needs.publish.outputs.tag }}
+      sha: ${{ github.event.workflow_run.head_sha }}
+
+  deploy-producao:
+    needs: [publish, deploy-homologacao]
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+    with:
+      environment: producao   # aprovação manual via "Required reviewers"
+      namespace: manutencao-producao
+      overlay: k8s/overlays/producao
+      tag: ${{ needs.publish.outputs.tag }}
+      sha: ${{ github.event.workflow_run.head_sha }}

@@ -1,0 +1,7 @@
+# Credenciais fictícias usadas só em dev/test (produção exige JWT_SECRET e API_USERS por variável de ambiente).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valores de desenvolvimento e de teste, não são segredos reais"
+paths = ['''app/config\.py''', '''tests/.*''', '''postman/.*''', '''README\.md''']

@@ -1,0 +1,133 @@
+# Pipeline de integração contínua (Quadro 9 do artigo + ciItems do JSON do Architetto).
+# Estágios rápidos primeiro; qualquer falha interrompe o fluxo (needs encadeado).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  APP_ENV: test
+
+jobs:
+  build:
+    name: 1. Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ env.PYTHON_VERSION }}", cache: pip}
+      - run: pip install -r requirements-dev.txt
+      - run: python -c "import app.main"
+
+  static:
+    name: 2. Lint, formato e análise estática
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ env.PYTHON_VERSION }}", cache: pip}
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (ruff check)
+        run: ruff check . --output-format=github
+      - name: Formatação (ruff format)
+        run: ruff format --check .
+      - name: SAST (bandit)
+        run: bandit -r app -ll
+
+  secrets:
+    name: 2. Varredura de segredos
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  unit:
+    name: 3. Testes de unidade + cobertura
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ env.PYTHON_VERSION }}", cache: pip}
+      - run: pip install -r requirements-dev.txt
+      - name: Unidade (gate de cobertura 70%)
+        run: >
+          pytest tests/unit --cov=app --cov-branch --cov-report=term-missing
+          --cov-report=xml --cov-fail-under=70 --junitxml=junit-unit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: relatorio-unidade, path: "junit-unit.xml\ncoverage.xml"}
+
+  integration:
+    name: 4. Integração, contrato e ponta a ponta
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ env.PYTHON_VERSION }}", cache: pip}
+      - run: pip install -r requirements-dev.txt
+      - name: Integração + contrato OpenAPI + e2e (cobertura total)
+        run: >
+          pytest tests --cov=app --cov-branch --cov-report=xml
+          --cov-fail-under=70 --junitxml=junit-all.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: relatorio-completo, path: "junit-all.xml\ncoverage.xml\nopenapi.json"}
+
+  security:
+    name: 5. Segurança (authn/authz + dependências)
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ env.PYTHON_VERSION }}", cache: pip}
+      - run: pip install -r requirements-dev.txt
+      - name: Testes OWASP API Top 10 (401, tokens forjados, BOLA)
+        run: pytest tests/security --junitxml=junit-security.xml
+      - name: Vulnerabilidades conhecidas (pip-audit / OSV)
+        run: pip-audit -r requirements.txt --strict
+
+  image:
+    name: 5. Imagem de container + scan
+    needs: [integration, security, secrets]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t manutencao-preventiva-api:${{ github.sha }} .
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: manutencao-preventiva-api:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  quality-gate:
+    name: Quality gate
+    needs: [static, secrets, unit, integration, security, image]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Todos os estágios aprovados?
+        run: |
+          echo '${{ toJSON(needs) }}' | python3 -c "
+          import json,sys
+          r={k:v['result'] for k,v in json.load(sys.stdin).items()}
+          print(r)
+          sys.exit(0 if all(v=='success' for v in r.values()) else 1)"

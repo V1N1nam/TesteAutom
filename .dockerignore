@@ -1,0 +1,11 @@
+.git
+.github
+tests
+postman
+docs
+k8s
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml

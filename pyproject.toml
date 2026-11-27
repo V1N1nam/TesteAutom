@@ -1,0 +1,33 @@
+[project]
+name = "manutencao-preventiva-api"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F/W: erros e estilo; I: imports; B: bugs prováveis; UP: modernização; S: segurança (bandit);
+# SIM: simplificações; C90: complexidade ciclomática.
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "C90"]
+ignore = ["B008"]  # Depends() em argumento padrão é o padrão do FastAPI
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S107", "S603", "E501"]
+"scripts/**" = ["S101"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true

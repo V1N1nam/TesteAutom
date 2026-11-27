@@ -1,0 +1,1299 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API de Manutenção Preventiva",
+    "description": "Controle da manutenção preventiva de equipamentos industriais: cadastro de máquinas, apontamentos de uso, manutenções e situação de vencimento. Todas as operações de negócio exigem `Authorization: Bearer <token>` (obtido em `POST /auth/token`).",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/auth/token": {
+      "post": {
+        "tags": [
+          "autenticação"
+        ],
+        "summary": "Obter token JWT",
+        "operationId": "obter_token_auth_token_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciais inválidas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maquinas": {
+      "post": {
+        "tags": [
+          "máquinas"
+        ],
+        "summary": "Cadastrar máquina (RF01)",
+        "operationId": "cadastrar_maquina_maquinas_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaquinaCriar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaquinaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Usuário sem acesso ao setor informado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Código já existe (RN01)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "máquinas"
+        ],
+        "summary": "Listar máquinas; situacao=pendente lista as próximas ou atrasadas (RF06)",
+        "operationId": "listar_maquinas_maquinas_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "situacao",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/FiltroSituacao"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Situacao"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MaquinaComSituacao"
+                  },
+                  "title": "Response Listar Maquinas Maquinas Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maquinas/{maquina_id}": {
+      "get": {
+        "tags": [
+          "máquinas"
+        ],
+        "summary": "Consultar dados de uma máquina",
+        "operationId": "consultar_maquina_maquinas__maquina_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "maquina_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Maquina Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaquinaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Máquina não encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maquinas/{maquina_id}/plano": {
+      "put": {
+        "tags": [
+          "máquinas"
+        ],
+        "summary": "Definir intervalo e limite de alerta (idempotente)",
+        "operationId": "definir_plano_maquinas__maquina_id__plano_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "maquina_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Maquina Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanoDefinir"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaquinaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Máquina não encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maquinas/{maquina_id}/situacao": {
+      "get": {
+        "tags": [
+          "máquinas"
+        ],
+        "summary": "Consultar situação de manutenção (RF05)",
+        "operationId": "consultar_situacao_maquinas__maquina_id__situacao_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "maquina_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Maquina Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Máquina não encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maquinas/{maquina_id}/usos": {
+      "post": {
+        "tags": [
+          "usos"
+        ],
+        "summary": "Registrar horas de uso (RF02)",
+        "operationId": "registrar_uso_maquinas__maquina_id__usos_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "maquina_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Maquina Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsoCriar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Máquina não encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "usos"
+        ],
+        "summary": "Consultar apontamentos de uso em ordem cronológica (RF04)",
+        "operationId": "listar_usos_maquinas__maquina_id__usos_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "maquina_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Maquina Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UsoSaida"
+                  },
+                  "title": "Response Listar Usos Maquinas  Maquina Id  Usos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Máquina não encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maquinas/{maquina_id}/manutencoes": {
+      "post": {
+        "tags": [
+          "manutenções"
+        ],
+        "summary": "Registrar manutenção (RF03)",
+        "operationId": "registrar_manutencao_maquinas__maquina_id__manutencoes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "maquina_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Maquina Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManutencaoCriar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManutencaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Máquina não encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "manutenções"
+        ],
+        "summary": "Consultar histórico de manutenções em ordem cronológica (RF04)",
+        "operationId": "listar_manutencoes_maquinas__maquina_id__manutencoes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "maquina_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Maquina Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManutencaoSaida"
+                  },
+                  "title": "Response Listar Manutencoes Maquinas  Maquina Id  Manutencoes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Máquina não encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Erro": {
+        "properties": {
+          "erro": {
+            "type": "string",
+            "title": "Erro",
+            "examples": [
+              "regra_violada"
+            ]
+          },
+          "mensagem": {
+            "type": "string",
+            "title": "Mensagem"
+          },
+          "regra": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regra",
+            "examples": [
+              "RN02"
+            ]
+          },
+          "detalhes": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "erro",
+          "mensagem"
+        ],
+        "title": "Erro"
+      },
+      "FiltroSituacao": {
+        "type": "string",
+        "enum": [
+          "pendente",
+          "em_dia",
+          "proxima",
+          "atrasada"
+        ],
+        "title": "FiltroSituacao"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LoginEntrada": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "LoginEntrada"
+      },
+      "ManutencaoCriar": {
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoManutencao"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "horimetro": {
+            "type": "number",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Horimetro",
+            "description": "Horas de operação"
+          },
+          "responsavel": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Responsavel"
+          },
+          "descricao": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Descricao"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tipo",
+          "data",
+          "horimetro",
+          "responsavel",
+          "descricao"
+        ],
+        "title": "ManutencaoCriar"
+      },
+      "ManutencaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "maquina_id": {
+            "type": "string",
+            "title": "Maquina Id"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoManutencao"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "horimetro": {
+            "type": "number",
+            "title": "Horimetro"
+          },
+          "responsavel": {
+            "type": "string",
+            "title": "Responsavel"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "maquina_id",
+          "tipo",
+          "data",
+          "horimetro",
+          "responsavel",
+          "descricao"
+        ],
+        "title": "ManutencaoSaida"
+      },
+      "MaquinaComSituacao": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "setor": {
+            "type": "string",
+            "title": "Setor"
+          },
+          "intervalo_manutencao_horas": {
+            "type": "number",
+            "title": "Intervalo Manutencao Horas"
+          },
+          "limite_alerta_horas": {
+            "type": "number",
+            "title": "Limite Alerta Horas"
+          },
+          "horas_acumuladas": {
+            "type": "number",
+            "title": "Horas Acumuladas"
+          },
+          "data_cadastro": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data Cadastro"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/Situacao"
+          },
+          "horas_restantes": {
+            "type": "number",
+            "title": "Horas Restantes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "codigo",
+          "descricao",
+          "setor",
+          "intervalo_manutencao_horas",
+          "limite_alerta_horas",
+          "horas_acumuladas",
+          "data_cadastro",
+          "situacao",
+          "horas_restantes"
+        ],
+        "title": "MaquinaComSituacao"
+      },
+      "MaquinaCriar": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "title": "Codigo",
+            "examples": [
+              "TOR-001"
+            ]
+          },
+          "descricao": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Descricao",
+            "examples": [
+              "Torno CNC Romi"
+            ]
+          },
+          "setor": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Setor",
+            "examples": [
+              "Usinagem"
+            ]
+          },
+          "intervalo_manutencao_horas": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Intervalo Manutencao Horas",
+            "examples": [
+              500
+            ]
+          },
+          "limite_alerta_horas": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Limite Alerta Horas",
+            "examples": [
+              50
+            ]
+          },
+          "horas_acumuladas": {
+            "type": "number",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Horas Acumuladas",
+            "description": "Horímetro no momento do cadastro",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "codigo",
+          "descricao",
+          "setor",
+          "intervalo_manutencao_horas",
+          "limite_alerta_horas"
+        ],
+        "title": "MaquinaCriar"
+      },
+      "MaquinaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "setor": {
+            "type": "string",
+            "title": "Setor"
+          },
+          "intervalo_manutencao_horas": {
+            "type": "number",
+            "title": "Intervalo Manutencao Horas"
+          },
+          "limite_alerta_horas": {
+            "type": "number",
+            "title": "Limite Alerta Horas"
+          },
+          "horas_acumuladas": {
+            "type": "number",
+            "title": "Horas Acumuladas"
+          },
+          "data_cadastro": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Data Cadastro"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "codigo",
+          "descricao",
+          "setor",
+          "intervalo_manutencao_horas",
+          "limite_alerta_horas",
+          "horas_acumuladas",
+          "data_cadastro"
+        ],
+        "title": "MaquinaSaida"
+      },
+      "PlanoDefinir": {
+        "properties": {
+          "intervalo_manutencao_horas": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Intervalo Manutencao Horas"
+          },
+          "limite_alerta_horas": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Limite Alerta Horas"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intervalo_manutencao_horas",
+          "limite_alerta_horas"
+        ],
+        "title": "PlanoDefinir"
+      },
+      "Situacao": {
+        "type": "string",
+        "enum": [
+          "em_dia",
+          "proxima",
+          "atrasada"
+        ],
+        "title": "Situacao"
+      },
+      "SituacaoSaida": {
+        "properties": {
+          "maquina_id": {
+            "type": "string",
+            "title": "Maquina Id"
+          },
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "horas_acumuladas": {
+            "type": "number",
+            "title": "Horas Acumuladas"
+          },
+          "horimetro_referencia": {
+            "type": "number",
+            "title": "Horimetro Referencia"
+          },
+          "horas_desde_ultima": {
+            "type": "number",
+            "title": "Horas Desde Ultima"
+          },
+          "horas_restantes": {
+            "type": "number",
+            "title": "Horas Restantes"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/Situacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "maquina_id",
+          "codigo",
+          "horas_acumuladas",
+          "horimetro_referencia",
+          "horas_desde_ultima",
+          "horas_restantes",
+          "situacao"
+        ],
+        "title": "SituacaoSaida"
+      },
+      "TipoManutencao": {
+        "type": "string",
+        "enum": [
+          "preventiva",
+          "corretiva"
+        ],
+        "title": "TipoManutencao"
+      },
+      "TokenSaida": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in"
+        ],
+        "title": "TokenSaida"
+      },
+      "UsoCriar": {
+        "properties": {
+          "horas_acumuladas": {
+            "type": "number",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Horas Acumuladas",
+            "description": "Horas de operação"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "responsavel": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Responsavel"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "horas_acumuladas",
+          "data",
+          "responsavel"
+        ],
+        "title": "UsoCriar"
+      },
+      "UsoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "maquina_id": {
+            "type": "string",
+            "title": "Maquina Id"
+          },
+          "horas_acumuladas": {
+            "type": "number",
+            "title": "Horas Acumuladas"
+          },
+          "data": {
+            "type": "string",
+            "format": "date",
+            "title": "Data"
+          },
+          "responsavel": {
+            "type": "string",
+            "title": "Responsavel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "maquina_id",
+          "horas_acumuladas",
+          "data",
+          "responsavel"
+        ],
+        "title": "UsoSaida"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

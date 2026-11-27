@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: manutencao-preventiva-api
+data:
+  APP_ENV: producao
+  LOG_LEVEL: INFO
+  JWT_ISSUER: manutencao-preventiva-api
+  JWT_TTL_MIN: "60"
+# O Secret "manutencao-preventiva-api" (JWT_SECRET e API_USERS) é criado pelo
+# pipeline de CD a partir dos secrets do GitHub; nunca é versionado.

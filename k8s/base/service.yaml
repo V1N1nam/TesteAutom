@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: manutencao-preventiva-api
+  labels: {app: manutencao-preventiva-api}
+spec:
+  selector: {app: manutencao-preventiva-api}
+  ports: [{name: http, port: 80, targetPort: http}]

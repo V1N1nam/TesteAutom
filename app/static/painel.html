@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manutenção Preventiva · Painel</title>
+<style>
+  :root { --ink:#1B2430; --muted:#5B6878; --line:#E1E6EC; --bg:#F3F5F7; --accent:#1F5FAD;
+          --ok:#2F6B4F; --okbg:#E6F2EC; --warn:#9A5B00; --warnbg:#FDF1DC; --bad:#B42318; --badbg:#FDE7E5; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; font-family: Inter, "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  button, input, select, textarea { font: inherit; }
+  button { cursor:pointer; min-height:40px; padding:0 14px; border-radius:8px; border:1px solid #C9D2DC; background:#fff; color:var(--ink); font-weight:500; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  button.link { white-space:nowrap; border:0; background:none; padding:0; min-height:28px; color:var(--accent); font-weight:600; text-decoration:underline; }
+  .layout { display:flex; flex-wrap:wrap; min-height:100vh; }
+  nav { flex:1 1 220px; max-width:100%; background:#16202C; color:#C4D0DC; padding:24px 16px; }
+  nav .brand { color:#fff; font-weight:700; padding:0 8px 20px; }
+  nav .brand small { display:block; color:#9FB0C2; font-weight:400; font-size:12px; }
+  nav .user { margin-top:20px; padding:12px 8px; border-top:1px solid #2A3A4E; font-size:12px; color:#9FB0C2; }
+  nav .user b { color:#fff; }
+  main { flex:999 1 560px; min-width:0; padding:28px 32px; display:flex; flex-direction:column; gap:20px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; }
+  h1 { margin:4px 0 0; font-size:28px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; }
+  .kpi { padding:18px 20px; } .kpi .v { font-size:34px; font-weight:700; margin-top:6px; }
+  .cols { display:flex; flex-wrap:wrap; gap:20px; align-items:flex-start; }
+  .tablebox { flex:3 1 620px; min-width:0; overflow:hidden; }
+  .bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); }
+  .bar h2 { margin:0; font-size:17px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chips button { min-height:34px; border-radius:999px; font-size:13px; }
+  .chips button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; min-width:720px; }
+  th { text-align:left; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; padding:10px 8px; }
+  td { padding:11px 8px; border-top:1px solid #EEF1F4; }
+  th:first-child, td:first-child { padding-left:20px; }
+  tr.sel td { background:#EEF4FB; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .track { height:8px; background:#E8ECF1; border-radius:4px; overflow:hidden; }
+  .track div { height:8px; }
+  .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+  .em_dia { color:var(--ok); background:var(--okbg); } .proxima { color:var(--warn); background:var(--warnbg); } .atrasada { color:var(--bad); background:var(--badbg); }
+  aside { flex:1 1 320px; min-width:0; padding:20px; display:flex; flex-direction:column; gap:16px; }
+  aside h2 { margin:4px 0 8px; font-size:19px; }
+  .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+  .stat { background:#F5F7FA; border-radius:8px; padding:12px; } .stat b { display:block; font-size:20px; }
+  ol { list-style:none; margin:0; padding:0; }
+  ol li { display:flex; gap:12px; padding:9px 0; border-top:1px solid #EEF1F4; font-size:14px; }
+  ol .dot { width:10px; height:10px; border-radius:5px; margin-top:5px; flex:none; }
+  .row2 { display:flex; gap:8px; flex-wrap:wrap; } .row2 button { flex:1; }
+  .empty { padding:40px; text-align:center; color:var(--muted); }
+  #toast { position:fixed; right:20px; bottom:20px; max-width:420px; padding:14px 16px; border-radius:10px; background:#16202C; color:#fff; font-size:14px; display:none; box-shadow:0 8px 24px rgba(0,0,0,.2); }
+  #toast.erro { background:var(--bad); }
+  dialog { border:0; border-radius:12px; padding:0; width:min(440px,92vw); }
+  dialog::backdrop { background:rgba(22,32,44,.45); }
+  form.f { padding:22px; display:flex; flex-direction:column; gap:12px; }
+  form.f h3 { margin:0 0 4px; font-size:18px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:500; }
+  input, select, textarea { min-height:40px; padding:8px 10px; border:1px solid #C9D2DC; border-radius:8px; }
+  .login { min-height:100vh; display:grid; place-items:center; }
+  .login form { width:min(380px,92vw); }
+</style>
+</head>
+<body>
+
+<div id="telaLogin" class="login">
+  <form class="card f" id="formLogin">
+    <h3>Manutenção Preventiva</h3>
+    <div class="muted">Entre com um usuário da API (dev: admin / admin123 ou usinagem / usinagem123).</div>
+    <label>Usuário <input name="username" value="admin" required autocomplete="username"></label>
+    <label>Senha <input name="password" type="password" value="admin123" required autocomplete="current-password"></label>
+    <button class="primary" type="submit">Entrar</button>
+  </form>
+</div>
+
+<div id="telaApp" class="layout" hidden>
+  <nav aria-label="Menu">
+    <div class="brand">Manutenção<small>Preventiva</small></div>
+    <a href="/docs" target="_blank" style="color:#C4D0DC;display:block;padding:10px 8px">Swagger da API ↗</a>
+    <div class="user">Usuário: <b id="nomeUsuario"></b><br><button class="link" id="sair" style="color:#7FB0E8">Sair</button></div>
+  </nav>
+  <main>
+    <header>
+      <div><div class="muted" id="atualizado"></div><h1>Situação da manutenção</h1></div>
+      <div class="row2"><button id="btnNova" class="primary">Cadastrar máquina</button></div>
+    </header>
+    <section class="kpis" id="kpis" aria-label="Resumo"></section>
+    <div class="cols">
+      <section class="card tablebox" aria-label="Máquinas">
+        <div class="bar">
+          <h2>Máquinas</h2>
+          <div class="chips" role="group" aria-label="Filtrar por situação">
+            <button data-f="" aria-pressed="true">Todas</button>
+            <button data-f="pendente" aria-pressed="false">Pendentes</button>
+            <button data-f="atrasada" aria-pressed="false">Atrasadas</button>
+            <button data-f="em_dia" aria-pressed="false">Em dia</button>
+          </div>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>Código</th><th>Máquina</th><th>Setor</th><th class="num">Horímetro</th><th style="width:190px">Uso do intervalo</th><th>Situação</th></tr></thead>
+          <tbody id="linhas"></tbody>
+        </table></div>
+      </section>
+      <aside class="card" id="detalhe" aria-label="Detalhe da máquina"><div class="empty">Selecione uma máquina.</div></aside>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlgUso"><form class="f" method="dialog" id="formUso">
+  <h3>Registrar horas de uso</h3>
+  <label>Horímetro acumulado (h) <input name="horas_acumuladas" type="number" step="0.1" min="0" required></label>
+  <label>Data <input name="data" type="date" required></label>
+  <label>Responsável <input name="responsavel" required maxlength="120"></label>
+  <div class="row2"><button type="button" data-close>Cancelar</button><button class="primary" type="submit">Registrar</button></div>
+</form></dialog>
+
+<dialog id="dlgMan"><form class="f" method="dialog" id="formMan">
+  <h3>Registrar manutenção</h3>
+  <label>Tipo <select name="tipo"><option value="preventiva">Preventiva</option><option value="corretiva">Corretiva</option></select></label>
+  <label>Data <input name="data" type="date" required></label>
+  <label>Horímetro na intervenção (h) <input name="horimetro" type="number" step="0.1" min="0" required></label>
+  <label>Responsável <input name="responsavel" required maxlength="120"></label>
+  <label>Descrição do serviço <textarea name="descricao" required maxlength="2000" rows="3"></textarea></label>
+  <div class="row2"><button type="button" data-close>Cancelar</button><button class="primary" type="submit">Registrar</button></div>
+</form></dialog>
+
+<dialog id="dlgMaq"><form class="f" method="dialog" id="formMaq">
+  <h3>Cadastrar máquina</h3>
+  <label>Código <input name="codigo" required maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="TOR-010"></label>
+  <label>Descrição <input name="descricao" required maxlength="120"></label>
+  <label>Setor <input name="setor" required maxlength="120"></label>
+  <label>Intervalo de manutenção (h) <input name="intervalo_manutencao_horas" type="number" min="1" step="1" required></label>
+  <label>Limite de alerta (h) <input name="limite_alerta_horas" type="number" min="0" step="1" required></label>
+  <label>Horímetro atual (h) <input name="horas_acumuladas" type="number" min="0" step="0.1" value="0"></label>
+  <div class="row2"><button type="button" data-close>Cancelar</button><button class="primary" type="submit">Cadastrar</button></div>
+</form></dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const ROT = { em_dia: 'Em dia', proxima: 'Próxima', atrasada: 'Atrasada' };
+const COR = { em_dia: '#2F6B4F', proxima: '#9A5B00', atrasada: '#B42318' };
+const fmt = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const dataBR = (iso) => iso.split('-').reverse().join('/');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let token = sessionStorage.getItem('token');
+let usuario = sessionStorage.getItem('usuario');
+let filtro = '';
+let selId = null;
+
+function toast(msg, erro) {
+  const t = $('#toast'); t.textContent = msg; t.className = erro ? 'erro' : ''; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), 5000);
+}
+
+async function api(metodo, caminho, corpo) {
+  const r = await fetch(caminho, {
+    method: metodo,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  const dados = await r.json().catch(() => ({}));
+  if (r.status === 401 && caminho !== '/auth/token') { sair(); throw new Error('Sessão expirada.'); }
+  if (!r.ok) {
+    let msg = dados.mensagem || ('Erro ' + r.status);
+    if (dados.regra) msg = dados.regra + ': ' + msg;
+    if (dados.detalhes) msg += ' (' + dados.detalhes.map((d) => d.campo.replace('body.', '') + ': ' + d.problema).join('; ') + ')';
+    throw new Error(msg);
+  }
+  return dados;
+}
+
+function sair() {
+  token = null; sessionStorage.clear();
+  $('#telaApp').hidden = true; $('#telaLogin').hidden = false;
+}
+
+$('#formLogin').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    const r = await api('POST', '/auth/token', { username: f.get('username'), password: f.get('password') });
+    token = r.access_token; usuario = f.get('username');
+    sessionStorage.setItem('token', token); sessionStorage.setItem('usuario', usuario);
+    entrar();
+  } catch (err) { toast(err.message, true); }
+});
+$('#sair').addEventListener('click', sair);
+
+function entrar() {
+  $('#telaLogin').hidden = true; $('#telaApp').hidden = false;
+  $('#nomeUsuario').textContent = usuario;
+  carregar();
+}
+
+async function carregar() {
+  try {
+    const todas = await api('GET', '/maquinas');
+    const lista = filtro ? await api('GET', '/maquinas?situacao=' + filtro) : todas;
+    const n = (s) => todas.filter((m) => m.situacao === s).length;
+    const setores = new Set(todas.map((m) => m.setor)).size;
+    $('#kpis').innerHTML = [
+      ['Máquinas monitoradas', todas.length, setores + ' setores', '#1B2430'],
+      ['Em dia', n('em_dia'), 'acima do limite de alerta', COR.em_dia],
+      ['Manutenção próxima', n('proxima'), 'dentro do limite de alerta', COR.proxima],
+      ['Atrasadas', n('atrasada'), 'intervalo ultrapassado', COR.atrasada],
+    ].map(([l, v, h, c]) => `<div class="card kpi"><div class="muted">${l}</div><div class="v" style="color:${c}">${v}</div><div class="muted" style="font-size:12px">${h}</div></div>`).join('');
+    $('#linhas').innerHTML = lista.length ? lista.map((m) => {
+      const desde = m.intervalo_manutencao_horas - m.horas_restantes;
+      const pct = Math.max(0, Math.min(100, Math.round(desde / m.intervalo_manutencao_horas * 100)));
+      const rest = m.horas_restantes < 0 ? fmt(-m.horas_restantes) + ' h além do intervalo' : fmt(m.horas_restantes) + ' h restantes';
+      return `<tr class="${m.id === selId ? 'sel' : ''}">
+        <td><button class="link" data-id="${esc(m.id)}">${esc(m.codigo)}</button></td>
+        <td>${esc(m.descricao)}</td><td class="muted">${esc(m.setor)}</td>
+        <td class="num">${fmt(m.horas_acumuladas)} h</td>
+        <td><div class="track"><div style="width:${pct}%;background:${COR[m.situacao]}"></div></div><div class="muted" style="font-size:12px;margin-top:4px">${rest}</div></td>
+        <td><span class="badge ${m.situacao}">${ROT[m.situacao]}</span></td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="empty">Nenhuma máquina nesta situação.</td></tr>';
+    $('#atualizado').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR');
+    if (!selId && todas.length) selId = (todas.find((m) => m.situacao === 'atrasada') || todas[0]).id;
+    if (selId) detalhar(selId);
+  } catch (err) { toast(err.message, true); }
+}
+
+async function detalhar(id) {
+  selId = id;
+  document.querySelectorAll('#linhas tr').forEach((tr) => tr.classList.toggle('sel', tr.querySelector(`[data-id="${CSS.escape(id)}"]`) !== null));
+  try {
+    const [m, s, usos, mans] = await Promise.all([
+      api('GET', `/maquinas/${id}`), api('GET', `/maquinas/${id}/situacao`),
+      api('GET', `/maquinas/${id}/usos`), api('GET', `/maquinas/${id}/manutencoes`),
+    ]);
+    const hist = [
+      ...usos.map((u) => ({ data: u.data, ord: 0, tipo: 'Apontamento de uso', det: `Horímetro ${fmt(u.horas_acumuladas)} h · ${u.responsavel}`, cor: '#7A8797' })),
+      ...mans.map((x) => ({ data: x.data, ord: 1, tipo: 'Manutenção ' + x.tipo, det: `Horímetro ${fmt(x.horimetro)} h · ${x.responsavel} · ${x.descricao}`, cor: '#1F5FAD' })),
+    ].sort((a, b) => (b.data.localeCompare(a.data)) || (b.ord - a.ord)).slice(0, 6);
+    $('#detalhe').innerHTML = `
+      <div><div class="muted">${esc(m.codigo)} · ${esc(m.setor)}</div><h2>${esc(m.descricao)}</h2><span class="badge ${s.situacao}">${ROT[s.situacao]}</span></div>
+      <div class="stats">
+        <div class="stat"><span class="muted">Desde a última</span><b>${fmt(s.horas_desde_ultima)} h</b></div>
+        <div class="stat"><span class="muted">Horas restantes</span><b style="color:${COR[s.situacao]}">${fmt(s.horas_restantes)} h</b></div>
+        <div class="stat"><span class="muted">Intervalo</span><b>${fmt(m.intervalo_manutencao_horas)} h</b></div>
+        <div class="stat"><span class="muted">Limite de alerta</span><b>${fmt(m.limite_alerta_horas)} h</b></div>
+      </div>
+      <div><strong style="font-size:14px">Histórico recente</strong><ol>${hist.map((h) => `
+        <li><span class="dot" style="background:${h.cor}"></span><div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(h.tipo)}</b><span class="muted">${dataBR(h.data)}</span></div>
+          <div class="muted">${esc(h.det)}</div></div></li>`).join('') || '<li class="muted">Sem registros.</li>'}</ol></div>
+      <div class="row2"><button id="btnUso">Registrar uso</button><button class="primary" id="btnMan">Registrar manutenção</button></div>
+      <div class="muted" style="font-size:12px">Registros não podem ser alterados nem excluídos (RN06).</div>`;
+    $('#btnUso').onclick = () => abrir('#dlgUso', { horas_acumuladas: m.horas_acumuladas });
+    $('#btnMan').onclick = () => abrir('#dlgMan', { horimetro: m.horas_acumuladas });
+  } catch (err) { toast(err.message, true); }
+}
+
+function abrir(sel, valores) {
+  const d = $(sel), f = d.querySelector('form');
+  f.reset();
+  if (f.data) f.data.value = new Date().toISOString().slice(0, 10);
+  Object.entries(valores || {}).forEach(([k, v]) => { if (f[k]) f[k].value = v; });
+  d.showModal();
+}
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+function enviar(formSel, montar, ok) {
+  $(formSel).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    try { await montar(f); e.target.closest('dialog').close(); toast(ok); carregar(); }
+    catch (err) { toast(err.message, true); }
+  });
+}
+const num = (v) => (v === '' ? undefined : Number(v));
+enviar('#formUso', (f) => api('POST', `/maquinas/${selId}/usos`, { ...f, horas_acumuladas: num(f.horas_acumuladas) }), 'Apontamento registrado.');
+enviar('#formMan', (f) => api('POST', `/maquinas/${selId}/manutencoes`, { ...f, horimetro: num(f.horimetro) }), 'Manutenção registrada. A contagem foi reiniciada (RN04).');
+enviar('#formMaq', async (f) => {
+  const m = await api('POST', '/maquinas', { ...f, intervalo_manutencao_horas: num(f.intervalo_manutencao_horas), limite_alerta_horas: num(f.limite_alerta_horas), horas_acumuladas: num(f.horas_acumuladas) || 0 });
+  selId = m.id;
+}, 'Máquina cadastrada.');
+$('#btnNova').addEventListener('click', () => abrir('#dlgMaq'));
+
+document.querySelectorAll('.chips button').forEach((b) => b.addEventListener('click', () => {
+  filtro = b.dataset.f;
+  document.querySelectorAll('.chips button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  carregar();
+}));
+$('#linhas').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) detalhar(b.dataset.id); });
+
+if (token) entrar();
+</script>
+</body>
+</html>

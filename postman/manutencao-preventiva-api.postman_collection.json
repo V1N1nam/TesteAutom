@@ -1,0 +1,858 @@
+{
+  "info": {
+    "_postman_id": "8a55733e-5ba8-4bd9-aa71-9a94b2626c02",
+    "name": "API de Manutenção Preventiva",
+    "description": "Cenários CT01–CT09 do artigo. Rode em ordem (Collection Runner ou newman).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "usuario",
+      "value": "admin"
+    },
+    {
+      "key": "senha",
+      "value": "admin123"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "maquinaId",
+      "value": ""
+    },
+    {
+      "key": "manutencaoId",
+      "value": ""
+    },
+    {
+      "key": "codigo",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Autenticação",
+      "item": [
+        {
+          "name": "Obter token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "token"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{usuario}}\",\n  \"password\": \"{{senha}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Máquinas",
+      "item": [
+        {
+          "name": "CT01 Cadastrar máquina válida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigo}}\",\n  \"descricao\": \"Torno CNC\",\n  \"setor\": \"Usinagem\",\n  \"intervalo_manutencao_horas\": 500,\n  \"limite_alerta_horas\": 50,\n  \"horas_acumuladas\": 0\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"codigo\", \"TOR-\" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"maquinaId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT02 Código duplicado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigo}}\",\n  \"descricao\": \"Torno CNC\",\n  \"setor\": \"Usinagem\",\n  \"intervalo_manutencao_horas\": 500,\n  \"limite_alerta_horas\": 50\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"RN01\", () => pm.expect(pm.response.json().regra).to.eql(\"RN01\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar máquina",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Definir plano (PUT idempotente)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/plano",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "plano"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"intervalo_manutencao_horas\": 500,\n  \"limite_alerta_horas\": 50\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT08 Máquina inexistente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Usos",
+      "item": [
+        {
+          "name": "Registrar uso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/usos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "usos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horas_acumuladas\": 480,\n  \"data\": \"{{hoje}}\",\n  \"responsavel\": \"Ana\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"hoje\", new Date().toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT03 Horas inferiores",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/usos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "usos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horas_acumuladas\": 100,\n  \"data\": \"{{hoje}}\",\n  \"responsavel\": \"Ana\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"hoje\", new Date().toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"RN02\", () => pm.expect(pm.response.json().regra).to.eql(\"RN02\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT04 Data anterior",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/usos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "usos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horas_acumuladas\": 490,\n  \"data\": \"2000-01-01\",\n  \"responsavel\": \"Ana\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"RN03\", () => pm.expect(pm.response.json().regra).to.eql(\"RN03\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar usos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/usos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "usos"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Situação",
+      "item": [
+        {
+          "name": "Situação próxima",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "situacao"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"proxima\", () => pm.expect(pm.response.json().situacao).to.eql(\"proxima\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RF06 Listar pendentes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas?situacao=pendente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas"
+              ],
+              "query": [
+                {
+                  "key": "situacao",
+                  "value": "pendente"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"contém a máquina\", () => pm.expect(pm.response.json().map(m => m.id)).to.include(pm.collectionVariables.get(\"maquinaId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Uso além do intervalo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/usos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "usos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horas_acumuladas\": 520,\n  \"data\": \"{{hoje}}\",\n  \"responsavel\": \"Ana\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"hoje\", new Date().toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT06 Situação atrasada",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "situacao"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"atrasada\", () => pm.expect(pm.response.json().situacao).to.eql(\"atrasada\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Manutenções",
+      "item": [
+        {
+          "name": "Registrar manutenção",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/manutencoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "manutencoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"preventiva\",\n  \"data\": \"{{hoje}}\",\n  \"horimetro\": 525,\n  \"responsavel\": \"Bia\",\n  \"descricao\": \"Troca de óleo\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"hoje\", new Date().toISOString().slice(0,10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"manutencaoId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT05 Histórico cronológico",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/manutencoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "manutencoes"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Situação em dia após manutenção (RN04)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "situacao"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"em_dia\", () => pm.expect(pm.response.json().situacao).to.eql(\"em_dia\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT07 Excluir manutenção",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/manutencoes/{{manutencaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "manutencoes",
+                "{{manutencaoId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 405\", () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CT07 Alterar manutenção",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas/{{maquinaId}}/manutencoes/{{manutencaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas",
+                "{{maquinaId}}",
+                "manutencoes",
+                "{{manutencaoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"x\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 405\", () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Segurança",
+      "item": [
+        {
+          "name": "CT09 Sem token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/maquinas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "maquinas"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

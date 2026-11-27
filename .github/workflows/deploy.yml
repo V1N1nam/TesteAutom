@@ -1,0 +1,74 @@
+# Etapas de deploy reutilizadas por homologação e produção.
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment: {type: string, required: true}
+      namespace: {type: string, required: true}
+      overlay: {type: string, required: true}
+      tag: {type: string, required: true}
+      sha: {type: string, required: true}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/manutencao-preventiva-api
+  NAMESPACE: ${{ inputs.namespace }}
+  OVERLAY: ${{ inputs.overlay }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: "${{ inputs.sha }}"}
+      - uses: azure/setup-kubectl@v4
+      - name: Configurar acesso ao cluster
+        env: {KUBECONFIG_B64: "${{ secrets.KUBECONFIG_B64 }}"}
+        run: |
+          mkdir -p ~/.kube && echo "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+      - name: Runbook vinculado (runbook_link_required)
+        run: test -f docs/runbook.md
+      - name: Backup antes do release (backup_before_release)
+        # databaseType=in-memory: não há dado persistente a copiar. Registra-se o
+        # estado do deployment atual para permitir rollback manual se necessário.
+        run: kubectl -n "$NAMESPACE" get deploy manutencao-preventiva-api -o yaml > deploy-anterior.yaml || true
+      - name: Migrações de banco (db_migration_automation)
+        run: echo "migrationTool=none e banco em memória — etapa sem efeito nesta versão."
+      - name: Secrets da aplicação
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          API_USERS: ${{ secrets.API_USERS }}
+        run: |
+          kubectl -n "$NAMESPACE" create secret generic manutencao-preventiva-api \
+            --from-literal=JWT_SECRET="$JWT_SECRET" \
+            --from-literal=API_USERS="$API_USERS" \
+            --dry-run=client -o yaml | kubectl apply -f -
+      - name: Aplicar manifests
+        env: {TAG: "${{ inputs.tag }}"}
+        run: |
+          kubectl kustomize "$OVERLAY" \
+            | sed "s#ghcr.io/OWNER/manutencao-preventiva-api:latest#$IMAGE:$TAG#" \
+            | kubectl apply -f -
+      - name: Healthcheck (rollout + probes)
+        id: rollout
+        run: kubectl -n "$NAMESPACE" rollout status deploy/manutencao-preventiva-api --timeout=180s
+      - name: Smoke tests pós-deploy
+        id: smoke
+        run: |
+          pip install httpx
+          kubectl -n "$NAMESPACE" port-forward svc/manutencao-preventiva-api 8080:80 &
+          sleep 3
+          BASE_URL=http://127.0.0.1:8080 python scripts/smoke.py
+          # Validação de observabilidade (observability_validation)
+          curl -fsS http://127.0.0.1:8080/metrics | grep -q http_requests_total
+        env:
+          SMOKE_USER: ${{ secrets.SMOKE_USER }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+      - name: Rollback automático
+        if: failure()
+        run: kubectl -n "$NAMESPACE" rollout undo deploy/manutencao-preventiva-api
